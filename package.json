@@ -1,0 +1,21 @@
+{
+  "name": "campus-event-checkin",
+  "version": "1.0.0",
+  "description": "Campus event registration & organizer check-in (Firebase Auth + Firestore + Hosting)",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-campus-checkin \"node --test tests/rules.test.mjs\"",
+    "serve": "firebase emulators:start --only auth,firestore,hosting --project demo-campus-checkin",
+    "deploy": "firebase deploy --only hosting,firestore"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase": "^12.19.0",
+    "firebase-tools": "^15.39.0"
+  },
+  "type": "module",
+  "private": true
+}

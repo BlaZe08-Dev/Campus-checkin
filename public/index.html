@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Campus Event Check-In</title>
+  <meta name="description" content="Register for the campus event with Google, get a digital pass, and check in at the venue." />
+  <meta name="theme-color" content="#17151f" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%233b2fd9'/><path d='M28 52l14 14 30-32' stroke='white' stroke-width='11' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <div>
+        <div class="brand-title" id="eventName">Campus Event</div>
+        <div class="brand-sub" id="eventTagline"></div>
+      </div>
+    </div>
+    <div class="user" id="userBox" hidden>
+      <img id="userPhoto" alt="" referrerpolicy="no-referrer" />
+      <div class="user-meta">
+        <div id="userName"></div>
+        <div class="small" id="userEmail"></div>
+      </div>
+      <button class="btn ghost on-dark" id="signOutBtn">Sign out</button>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1">
+    <!-- Loading -->
+    <section id="viewLoading" class="view center" aria-busy="true">
+      <div class="spinner" role="status" aria-label="Loading"></div>
+    </section>
+
+    <!-- Signed out -->
+    <section id="viewLogin" class="view" hidden>
+      <div class="hero">
+        <div class="hero-text">
+          <span class="pill"><span class="dot"></span>Registrations open</span>
+          <h1 id="heroTitle">Campus Event</h1>
+          <ul class="facts">
+            <li><span class="fact-ico" aria-hidden="true">📅</span><span id="heroDate"></span></li>
+            <li><span class="fact-ico" aria-hidden="true">📍</span><span id="heroVenue"></span></li>
+          </ul>
+          <button class="btn google" id="signInBtn">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+            <span id="signInLabel">Continue with Google</span>
+          </button>
+          <p class="error" id="loginError" role="alert" hidden></p>
+          <p class="small muted">Organizers: sign in with your organizer account to open the check-in desk.</p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="mini-ticket t1"><span>ENTRY PASS</span><b>✓</b></div>
+          <div class="mini-ticket t2"><span>ADMIT ONE</span><b>★</b></div>
+        </div>
+      </div>
+
+      <ol class="steps" aria-label="How it works">
+        <li><span class="step-n">1</span><div><b>Sign in</b><p class="muted">Use your Google account, so no new password is needed.</p></div></li>
+        <li><span class="step-n">2</span><div><b>Register once</b><p class="muted">Enter your name, roll number and branch.</p></div></li>
+        <li><span class="step-n">3</span><div><b>Show your pass</b><p class="muted">Organizers scan it at the entrance, and it turns green instantly.</p></div></li>
+      </ol>
+    </section>
+
+    <!-- Signed in -->
+    <section id="viewMain" class="view" hidden>
+      <nav class="tabs" id="orgTabs" role="tablist" hidden>
+        <button class="tab active" role="tab" data-tab="dashboard">Check-in desk</button>
+        <button class="tab" role="tab" data-tab="me">My pass</button>
+      </nav>
+
+      <!-- Student area -->
+      <div id="panelMe">
+        <!-- Registration form -->
+        <div id="registerCard" class="card narrow" hidden>
+          <div class="progress" aria-hidden="true"><span class="on"></span><span id="prog2"></span></div>
+          <div id="stepForm">
+            <h2>Register for the event</h2>
+            <p class="muted">Takes 30 seconds. Your digital pass appears right after.</p>
+            <form id="regForm" novalidate>
+              <label>Full name
+                <input id="fName" name="name" required minlength="2" maxlength="80" autocomplete="name" />
+                <span class="field-msg" id="mName"></span>
+              </label>
+              <label>Roll number
+                <input id="fRoll" name="roll" required maxlength="20" placeholder="e.g. CSE21-045" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+                <span class="field-msg hint" id="mRoll">Letters, numbers and hyphens (3–20 characters).</span>
+              </label>
+              <label>Branch
+                <select id="fBranch" name="branch" required>
+                  <option value="">Select your branch</option>
+                </select>
+                <span class="field-msg" id="mBranch"></span>
+              </label>
+              <label>Email
+                <div class="locked"><input id="fEmail" name="email" type="email" readonly /><span aria-hidden="true">🔒</span></div>
+                <span class="field-msg hint">From your Google account.</span>
+              </label>
+              <button class="btn primary block" type="submit">Review details →</button>
+            </form>
+          </div>
+
+          <div id="stepReview" hidden>
+            <h2>Check your details</h2>
+            <p class="muted">You can register only once, and these can't be edited afterwards.</p>
+            <dl class="review" id="reviewList"></dl>
+            <p class="error" id="regError" role="alert" hidden></p>
+            <div class="row">
+              <button class="btn" id="backBtn" type="button">← Edit</button>
+              <button class="btn primary grow" id="regSubmit" type="button">Confirm &amp; get my pass</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Digital pass -->
+        <div id="passWrap" hidden>
+          <article class="pass" id="pass" aria-labelledby="pEvent">
+            <div class="pass-head">
+              <div>
+                <div class="pass-kicker">DIGITAL EVENT PASS</div>
+                <div class="pass-event" id="pEvent"></div>
+                <div class="pass-meta" id="pMeta"></div>
+              </div>
+              <div class="live" title="This pass updates in real time"><span class="dot"></span>LIVE</div>
+            </div>
+            <div class="status-band" id="pStatusBand" aria-live="polite">
+              <span class="status-ico" id="pStatusIco"></span>
+              <div>
+                <div class="status-title" id="pStatus"></div>
+                <div class="status-sub" id="pStatusSub"></div>
+              </div>
+            </div>
+            <div class="pass-body">
+              <dl class="pass-fields">
+                <div><dt>Name</dt><dd id="pName"></dd></div>
+                <div><dt>Roll number</dt><dd id="pRoll" class="mono"></dd></div>
+                <div><dt>Branch</dt><dd id="pBranch"></dd></div>
+                <div><dt>Email</dt><dd id="pEmail"></dd></div>
+              </dl>
+              <div class="qr-box">
+                <div id="pQr"></div>
+                <div class="mono small" id="pId"></div>
+              </div>
+            </div>
+            <div class="pass-foot">
+              <span id="pFoot"></span>
+            </div>
+          </article>
+          <div class="pass-actions">
+            <button class="btn" id="printBtn">⬇ Save / print pass</button>
+          </div>
+          <p class="muted center-text small tip">Tip: turn your screen brightness up at the entrance so the QR scans quickly.</p>
+        </div>
+      </div>
+
+      <!-- Organizer area -->
+      <div id="panelDashboard" hidden>
+        <div class="dash-head">
+          <h2>Check-in desk</h2>
+          <span class="live dark"><span class="dot"></span>Live</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="stat-label">Registered</span><span class="stat-num" id="sTotal">–</span></div>
+          <div class="stat ok"><span class="stat-label">Checked in</span><span class="stat-num" id="sIn">–</span></div>
+          <div class="stat warn"><span class="stat-label">Yet to arrive</span><span class="stat-num" id="sPending">–</span></div>
+          <div class="stat">
+            <span class="stat-label">Attendance</span><span class="stat-num" id="sPct">–</span>
+            <div class="bar"><div id="sBar"></div></div>
+          </div>
+        </div>
+
+        <div class="dash-grid">
+          <div class="dash-main">
+            <div class="toolbar">
+              <div class="search">
+                <input id="search" type="search" placeholder="Search name, roll no. or pass ID" autocomplete="off" aria-label="Search attendees" />
+                <kbd>/</kbd>
+              </div>
+              <button class="btn primary" id="scanBtn">📷 Scan pass</button>
+            </div>
+            <div class="toolbar sub">
+              <div class="chips" id="filters" role="group" aria-label="Filter">
+                <button class="chip active" data-filter="all">All <span id="cAll"></span></button>
+                <button class="chip" data-filter="registered">Waiting <span id="cWait"></span></button>
+                <button class="chip" data-filter="checked_in">Checked in <span id="cIn"></span></button>
+              </div>
+              <label class="sort">Sort
+                <select id="sortSel">
+                  <option value="new">Newest registered</option>
+                  <option value="name">Name A–Z</option>
+                  <option value="roll">Roll number</option>
+                  <option value="recent">Latest check-in</option>
+                </select>
+              </label>
+            </div>
+            <p class="small muted kb-hint">Tip: press <kbd>/</kbd> to search. When one waiting attendee matches, press <kbd>Enter</kbd> to check them in.</p>
+
+            <div class="table-wrap">
+              <table class="attendees">
+                <thead>
+                  <tr><th>Name</th><th>Roll no.</th><th>Branch</th><th>Status</th><th><span class="sr">Action</span></th></tr>
+                </thead>
+                <tbody id="rows">
+                  <tr class="skeleton"><td colspan="5"></td></tr><tr class="skeleton"><td colspan="5"></td></tr><tr class="skeleton"><td colspan="5"></td></tr>
+                </tbody>
+              </table>
+              <div class="empty" id="emptyMsg" hidden></div>
+            </div>
+          </div>
+
+          <aside class="dash-side">
+            <div class="card side">
+              <h3>Recent check-ins</h3>
+              <ul class="feed" id="feed"></ul>
+            </div>
+            <div class="card side">
+              <h3>By branch</h3>
+              <ul class="branches" id="branches"></ul>
+            </div>
+            <button class="btn ghost block" id="csvBtn">⬇ Export attendance CSV</button>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- QR scanner modal -->
+  <div class="modal" id="scanModal" role="dialog" aria-modal="true" aria-labelledby="scanTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="scanTitle">Scan a pass</h3>
+        <button class="btn ghost" id="scanClose">Close</button>
+      </div>
+      <div id="scanner"></div>
+      <div id="scanResult"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toastMsg"></span>
+    <button class="toast-act" id="toastAct" hidden></button>
+  </div>
+  <div class="celebrate" id="celebrate" aria-hidden="true" hidden></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

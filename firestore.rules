@@ -1,0 +1,99 @@
+rules_version = '2';
+
+// Campus Event Check-In — Firestore security rules
+//
+// Collections
+//   registrations/{uid}   one registration per Google account (doc id = auth uid)
+//   rolls/{ROLL}          uniqueness index so a roll number can only be used once
+//   organizers/{email}    allow-list of organizer accounts (lower-case email as doc id),
+//                         managed only from the Firebase console
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isOrganizer() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/organizers/$(myEmail()));
+    }
+
+    // ---------- organizers ----------
+    match /organizers/{email} {
+      // A user may only check whether *they* are an organizer.
+      allow get: if signedIn() && myEmail() == email;
+      allow list, write: if false;
+    }
+
+    // ---------- registrations ----------
+    match /registrations/{uid} {
+
+      function validRegistration() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'name', 'roll', 'branch', 'email', 'status',
+                                 'registeredAt', 'checkedInAt', 'checkedInBy'])
+          && d.keys().hasAll(['uid', 'name', 'roll', 'branch', 'email', 'status',
+                              'registeredAt', 'checkedInAt', 'checkedInBy'])
+          && d.uid == request.auth.uid
+          && d.email == request.auth.token.email
+          && d.name is string && d.name.size() >= 2 && d.name.size() <= 80
+          && d.roll is string && d.roll.matches('^[A-Z0-9-]{3,20}$')
+          && d.branch is string && d.branch.size() >= 2 && d.branch.size() <= 60
+          && d.status == 'registered'
+          && d.registeredAt == request.time
+          && d.checkedInAt == null
+          && d.checkedInBy == null
+          // the roll-number index must be written in the same batch and point back to us
+          && getAfter(/databases/$(database)/documents/rolls/$(d.roll)).data.uid == request.auth.uid;
+      }
+
+      function onlyStatusFieldsChange() {
+        return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'checkedInAt', 'checkedInBy']);
+      }
+
+      function isCheckIn() {
+        return resource.data.status == 'registered'
+          && request.resource.data.status == 'checked_in'
+          && request.resource.data.checkedInAt == request.time
+          && request.resource.data.checkedInBy == myEmail();
+      }
+
+      function isUndoCheckIn() {
+        return resource.data.status == 'checked_in'
+          && request.resource.data.status == 'registered'
+          && request.resource.data.checkedInAt == null
+          && request.resource.data.checkedInBy == null;
+      }
+
+      // Students read only their own pass; organizers read everything (live dashboard).
+      allow get: if signedIn() && (request.auth.uid == uid || isOrganizer());
+      allow list: if isOrganizer();
+
+      // Register once: doc id must be your uid, and create fails if it already exists.
+      allow create: if signedIn() && request.auth.uid == uid && validRegistration();
+
+      // Only organizers change entry status, and nothing else.
+      allow update: if isOrganizer() && onlyStatusFieldsChange() && (isCheckIn() || isUndoCheckIn());
+
+      allow delete: if false;
+    }
+
+    // ---------- roll-number uniqueness index ----------
+    match /rolls/{roll} {
+      allow get: if isOrganizer() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/registrations/$(request.auth.uid)).data.roll == roll;
+      // A taken roll number can never be overwritten or freed by a client.
+      allow list, update, delete: if false;
+    }
+  }
+}
